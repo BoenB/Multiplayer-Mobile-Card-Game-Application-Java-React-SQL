@@ -1,0 +1,28 @@
+<input id="username" placeholder="Username">
+<input id="lobbyCode" placeholder="Lobby Code">
+<button onclick="connect()">Connect</button>
+<input id="msg" placeholder="Message">
+<button onclick="sendMsg()">Send</button>
+<pre id="chat"></pre>
+
+<script>
+    let socket;
+
+    function connect() {
+        const user = document.getElementById("username").value;
+        const lobby = document.getElementById("lobbyCode").value;
+        socket = new WebSocket(`ws://localhost:8080/chat/${lobby}/${user}`);
+
+        socket.onopen = () => console.log("Connected");
+        socket.onmessage = (msg) => document.getElementById("chat").textContent += msg.data + "\n";
+        socket.onclose = () => console.log("Disconnected");
+        socket.onerror = (err) => console.log("Error", err);
+    }
+
+    function sendMsg() {
+        const message = document.getElementById("msg").value;
+        socket.send(message);
+    }
+</script>
+
+

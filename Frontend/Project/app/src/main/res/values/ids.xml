@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="cards_battlezero_btn" type="id"/>
+    <item name="cards_battlenine_btn" type="id"/>
+    <item name="cards_availablezero_btn" type="id"/>
+    <item name="cards_availablenine_btn" type="id"/>
+    <item name="cards_availableten_btn" type="id"/>
+    <item name="cards_availableeleven_btn" type="id"/>
+    <item name="dialogReason" type="id"/>
+    <item name="unbanbutton" type="id"/>
+    <item name="thebanbutton" type="id"/>
+    <item name="card_id" type="id"/>
+    <item name="card_name" type="id" />
+    <item name="card_attack" type="id" />
+    <item name="card_defense" type="id" />
+    <item name="card_health" type="id" />
+    <item name="card_image" type="id" />
+    <item name="character_image" type="id" />
+</resources>

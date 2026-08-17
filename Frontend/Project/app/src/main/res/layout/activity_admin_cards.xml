@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.LinearLayoutCompat
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    tools:context=".MainActivity"
+    android:layout_height="match_parent"
+    android:layout_width="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/cardsbackground">
+
+    <Button
+        android:layout_marginTop="30dp"
+        android:id="@+id/cards_back_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="Back"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+
+    <Button
+        android:layout_marginTop="30dp"
+        android:id="@+id/cards_unlock_all_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="Unlock All"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+    <Button
+        android:id="@+id/cards_add_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:text="Add Card"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+    <Button
+        android:id="@+id/cards_delete_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:text="Delete Card"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+    <Button
+        android:id="@+id/cards_update_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:text="Update Card Statistic"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+
+    <Button
+        android:id="@+id/card_id_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:text="Last Card ID"
+        android:textSize="20sp"
+        android:backgroundTint="#D4A300"
+        android:textColor="@color/black"
+        >
+    </Button>
+
+    <TextView
+        android:id="@+id/card_id_id"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="30dp"
+        android:textSize="20sp"
+        android:textColor="@color/white"
+        >
+
+    </TextView>
+
+
+</androidx.appcompat.widget.LinearLayoutCompat>

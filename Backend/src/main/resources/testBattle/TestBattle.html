@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>BattleSocket Tester</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root { --bg:#0f172a; --panel:#111827; --muted:#94a3b8; --good:#22c55e; --bad:#ef4444; --warn:#f59e0b; --accent:#3b82f6; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial; background:var(--bg); color:#e5e7eb; }
+  header, footer { padding:12px 16px; background:#0b1222; border-bottom:1px solid #1f2937; }
+  h1 { font-size:18px; margin:0; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:8px; }
+  .controls label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); }
+  .controls input, .controls select { background:#0b1222; color:#e5e7eb; border:1px solid #1f2937; padding:8px; border-radius:8px; min-width:160px; }
+  .controls button { background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; }
+  .controls button.secondary { background:#334155; }
+  .grid { display:grid; grid-template-columns: 440px 1fr; gap:12px; padding:12px 16px; }
+  .leftcol { display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--panel); border:1px solid #1f2937; border-radius:12px; padding:12px; }
+  .card h2 { margin:0 0 8px 0; font-size:16px; }
+  .clients { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:12px; }
+  .client { background:#0b1222; border:1px solid #1f2937; border-radius:12px; padding:10px; }
+  .row { display:flex; gap:8px; margin:6px 0; align-items:center; }
+  .row input { flex:1; min-width:0; }
+  .row .xs { width:64px; }
+  .row .sm { width:96px; }
+  .row .md { width:140px; }
+  .row .lg { width:200px; }
+  .row button { padding:8px 10px; border-radius:8px; border:none; background:#334155; color:#e5e7eb; cursor:pointer; }
+  .row button.primary { background:var(--accent); }
+  .row button.good { background:var(--good); color:#052e12; }
+  .row button.warn { background:var(--warn); color:#231a05; }
+  .row button.bad  { background:var(--bad);  color:#2a0b0b; }
+  .log { height:220px; overflow:auto; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; background:#0b1222; border:1px solid #1f2937; border-radius:12px; padding:8px; }
+  .log p { margin:0 0 4px 0; white-space:pre-wrap; word-break:break-word; }
+  canvas { width:100%; height:420px; background:#0b1222; border:1px solid #1f2937; border-radius:12px; }
+  .legend { display:flex; gap:12px; font-size:12px; color:var(--muted); margin-top:6px; flex-wrap:wrap; }
+  .chip { display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .t1 { background:#22c55e; } .t2 { background:#ef4444; }
+  .t1m { background:#86efac; } .t2m { background:#fecaca; }
+  .status { font-size:12px; color:var(--muted); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#1f2937; margin-left:8px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BattleSocket Tester <span class="pill" id="srvStatus">disconnected</span></h1>
+  <div class="controls">
+    <label>Server host (no scheme)
+      <input id="host" value="localhost:8080">
+    </label>
+    <label>Scheme
+      <select id="scheme">
+        <option value="ws">ws</option>
+        <option value="wss">wss</option>
+      </select>
+    </label>
+    <label>Lobby ID
+      <input id="lobbyId" type="number" value="1">
+    </label>
+    <button id="add4">Add 4 Clients</button>
+    <button id="readyAll" class="secondary">Ready All</button>
+    <button id="placeDemo" class="secondary">Place Demo (4)</button>
+    <button id="clear" class="secondary">Clear Board</button>
+  </div>
+</header>
+
+<section class="grid">
+  <div class="leftcol">
+    <div class="card">
+      <h2>Board</h2>
+      <canvas id="board" width="800" height="420"></canvas>
+      <div class="legend">
+        <span class="chip"><span class="dot t1"></span>Team 1 piece</span>
+        <span class="chip"><span class="dot t2"></span>Team 2 piece</span>
+        <span class="chip"><span class="dot t1m"></span>Team 1 move target</span>
+        <span class="chip"><span class="dot t2m"></span>Team 2 move target</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Global Log</h2>
+      <div id="globalLog" class="log"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Clients</h2>
+    <div id="clients" class="clients"></div>
+  </div>
+</section>
+
+<footer>
+  <span class="status">Messages your server may emit: <code>direction</code>, <code>attack</code>, <code>roundWin</code>, <code>roundLoss</code>, <code>gameWin</code>, <code>gameLoss</code>.</span>
+</footer>
+
+<script>
+/* ======== SIMPLE MODEL ======== */
+const TILE_W = 40, TILE_H = 40;
+const GRID_COLS = 20, GRID_ROWS = 10;
+const board = document.getElementById('board');
+const ctx = board.getContext('2d');
+
+const state = {
+  // per-username placement and last target
+  pieces: new Map(), // username -> { team, cardId, x, y, color }
+  targets: [],       // {team, cardId, tx, ty}
+  clients: [],       // client objects
+};
+
+function drawGrid() {
+  ctx.clearRect(0,0,board.width,board.height);
+  ctx.strokeStyle = '#1f2937';
+  for (let c = 0; c <= GRID_COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(c*TILE_W, 0);
+    ctx.lineTo(c*TILE_W, GRID_ROWS*TILE_H);
+    ctx.stroke();
+  }
+  for (let r = 0; r <= GRID_ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r*TILE_H);
+    ctx.lineTo(GRID_COLS*TILE_W, r*TILE_H);
+    ctx.stroke();
+  }
+  // draw move targets lightly
+  for (const t of state.targets) {
+    ctx.fillStyle = (t.team === 1) ? '#86efac' : '#fecaca';
+    const cx = t.tx * TILE_W + TILE_W/2;
+    const cy = t.ty * TILE_H + TILE_H/2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI*2);
+    ctx.fill();
+  }
+  // draw pieces
+  for (const entry of state.pieces.values()) {
+    const {team, x, y, cardId} = entry;
+    const cx = x * TILE_W + TILE_W/2;
+    const cy = y * TILE_H + TILE_H/2;
+    ctx.fillStyle = (team === 1) ? '#22c55e' : '#ef4444';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#0b1222';
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    const label = String(cardId);
+    const w = ctx.measureText(label).width;
+    ctx.fillText(label, cx - w/2, cy + 4);
+  }
+}
+
+function logGlobal(msg, color) {
+  const p = document.createElement('p');
+  p.textContent = msg;
+  if (color) p.style.color = color;
+  document.getElementById('globalLog').appendChild(p);
+  const log = document.getElementById('globalLog');
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ======== CLIENT WIRING ======== */
+let clientCounter = 1;
+
+function makeClientCard() {
+  const wrap = document.createElement('div');
+  wrap.className = 'client';
+
+  const username = `user${clientCounter++}`;
+
+  wrap.innerHTML = `
+    <div class="row"><strong>${username}</strong> <span class="pill" data-status>new</span></div>
+    <div class="row">
+      <input class="md" data-username value="${username}" title="username" />
+      <input class="xs" data-card placeholder="cardId" type="number" />
+      <input class="xs" data-x placeholder="x" type="number" />
+      <input class="xs" data-y placeholder="y" type="number" />
+    </div>
+    <div class="row">
+      <button data-connect class="primary">Connect</button>
+      <button data-place>Place</button>
+      <button data-ready class="good">Ready</button>
+      <button data-disconnect class="bad">Disconnect</button>
+    </div>
+    <div class="log" data-log></div>
+  `;
+
+  const els = {
+    status: wrap.querySelector('[data-status]'),
+    user: wrap.querySelector('[data-username]'),
+    card: wrap.querySelector('[data-card]'),
+    x: wrap.querySelector('[data-x]'),
+    y: wrap.querySelector('[data-y]'),
+    connect: wrap.querySelector('[data-connect]'),
+    place: wrap.querySelector('[data-place]'),
+    ready: wrap.querySelector('[data-ready]'),
+    disconnect: wrap.querySelector('[data-disconnect]'),
+    log: wrap.querySelector('[data-log]'),
+  };
+
+  const client = {
+    el: wrap, els,
+    ws: null,
+    team: null,
+    username: () => els.user.value.trim(),
+    lobbyId: () => Number(document.getElementById('lobbyId').value),
+    log(msg, color) {
+      const p = document.createElement('p');
+      p.textContent = msg;
+      if (color) p.style.color = color;
+      els.log.appendChild(p);
+      els.log.scrollTop = els.log.scrollHeight;
+    },
+    setStatus(text) { els.status.textContent = text; }
+  };
+
+  function url() {
+    const host = document.getElementById('host').value.trim();
+    const scheme = document.getElementById('scheme').value;
+    return `${scheme}://${host}/battle/${client.lobbyId()}/${encodeURIComponent(client.username())}`;
+  }
+
+  function onMessage(ev) {
+    // server sometimes sends plain strings; try JSON, fallback to raw
+    let payload = ev.data;
+    try {
+      payload = JSON.parse(ev.data);
+    } catch { /* keep as string */ }
+
+    // log to client + global
+    client.log(`⬅ ${typeof payload === 'string' ? payload : JSON.stringify(payload)}`);
+    logGlobal(`[${client.username()}] ⬅ ${typeof payload === 'string' ? payload : JSON.stringify(payload)}`);
+
+    // draw board updates based on message types we expect
+    if (typeof payload === 'object' && payload !== null) {
+      if (payload.type === 'direction') {
+        // remember “targets” so we can draw hints
+        state.targets.push({
+          team: client.team ?? 1,
+          cardId: payload.characterId,
+          tx: payload.xcoord, ty: payload.ycoord
+        });
+      }
+      if (payload.type === 'attack') {
+        // just log; if you want, flash something on board
+      }
+      if (payload.type === 'roundWin') {
+        client.log('🏆 roundWin', '#86efac');
+      }
+      if (payload.type === 'roundLoss') {
+        client.log('💀 roundLoss', '#fecaca');
+      }
+      if (payload.type === 'gameWin') {
+        client.log('🏆 GAME WIN', '#22c55e');
+      }
+      if (payload.type === 'gameLoss') {
+        client.log('💀 GAME LOSS', '#ef4444');
+      }
+    }
+    drawGrid();
+  }
+
+  els.connect.onclick = () => {
+    if (client.ws && (client.ws.readyState === WebSocket.OPEN || client.ws.readyState === WebSocket.CONNECTING)) {
+      client.log('Already connected.');
+      return;
+    }
+    client.ws = new WebSocket(url());
+    client.setStatus('connecting…');
+    client.ws.onopen = () => {
+      client.setStatus('connected');
+      client.log(`➡ CONNECT to ${url()}`);
+      document.getElementById('srvStatus').textContent = 'connected';
+      // Team is assigned server-side as join order (1/2 alternating). We infer it:
+      // After first placement, we will remember team by marker color; until then just show unknown.
+    };
+    client.ws.onclose = () => {
+      client.setStatus('closed');
+      client.log('socket closed');
+    };
+    client.ws.onerror = (e) => {
+      client.setStatus('error');
+      client.log('socket error (see console)');
+      console.error(e);
+    };
+    client.ws.onmessage = onMessage;
+  };
+
+  els.place.onclick = () => {
+    const x = Number(els.x.value), y = Number(els.y.value);
+    const cardId = Number(els.card.value);
+    if (!client.ws || client.ws.readyState !== WebSocket.OPEN) { client.log('Connect first.'); return; }
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(cardId)) { client.log('Enter x,y,cardId.'); return; }
+
+    const msg = { type: 'placement', xcoord: x, ycoord: y, cardId };
+    client.ws.send(JSON.stringify(msg));
+    client.log(`➡ ${JSON.stringify(msg)}`);
+    logGlobal(`[${client.username()}] ➡ ${JSON.stringify(msg)}`, '#93c5fd');
+
+    // drop a piece on the board visually; team color unknown until fighting—let’s heuristically assign:
+    // We’ll guess team from map of usernames if already present; else alternate by current client count.
+    const known = state.pieces.get(client.username());
+    let team = client.team ?? (state.clients.indexOf(client) % 2 === 0 ? 1 : 2);
+    if (known) team = known.team;
+    client.team = team;
+
+    state.pieces.set(client.username(), { team, cardId, x, y });
+    drawGrid();
+  };
+
+  els.ready.onclick = () => {
+    if (!client.ws || client.ws.readyState !== WebSocket.OPEN) { client.log('Connect first.'); return; }
+    const msg = { type: 'ready' };
+    client.ws.send(JSON.stringify(msg));
+    client.log(`➡ ${JSON.stringify(msg)}`);
+    logGlobal(`[${client.username()}] ➡ ${JSON.stringify(msg)}`, '#86efac');
+  };
+
+  els.disconnect.onclick = () => {
+    if (client.ws) { client.ws.close(); }
+  };
+
+  state.clients.push(client);
+  return wrap;
+}
+
+/* ======== TOP BUTTONS ======== */
+document.getElementById('add4').onclick = () => {
+  const container = document.getElementById('clients');
+  for (let i = 0; i < 4; i++) {
+    container.appendChild(makeClientCard());
+  }
+};
+
+document.getElementById('readyAll').onclick = () => {
+  for (const c of state.clients) {
+    if (c.ws && c.ws.readyState === WebSocket.OPEN) {
+      c.ws.send(JSON.stringify({type:'ready'}));
+      c.log('➡ {"type":"ready"}');
+    }
+  }
+};
+
+document.getElementById('placeDemo').onclick = () => {
+  // Place four pieces in a square for current 4 clients
+  const demo = [
+    {x:2, y:2, cardId:10},
+    {x:7, y:3, cardId:11},
+    {x:3, y:6, cardId:12},
+    {x:12, y:2, cardId:13},
+  ];
+  state.clients.slice(0,4).forEach((c, i) => {
+    if (c.ws && c.ws.readyState === WebSocket.OPEN) {
+      c.els.card.value = demo[i % demo.length].cardId;
+      c.els.x.value = demo[i % demo.length].x;
+      c.els.y.value = demo[i % demo.length].y;
+      c.els.place.click();
+    }
+  });
+};
+
+document.getElementById('clear').onclick = () => {
+  state.pieces.clear();
+  state.targets = [];
+  document.getElementById('globalLog').textContent = '';
+  drawGrid();
+};
+
+/* ======== INITIALIZE ======== */
+drawGrid();
+document.getElementById('add4').click(); // add 4 client panels quickly
+</script>
+</body>
+</html>

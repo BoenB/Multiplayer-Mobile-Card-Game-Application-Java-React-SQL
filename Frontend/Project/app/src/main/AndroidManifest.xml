@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AndroidExample"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+        <activity
+            android:name=".LeaderboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ChatHistoryActivity"
+            android:exported="false" />
+
+        <service
+            android:name=".WebSocketServiceChat"
+            android:exported="false" />
+        <service
+            android:name=".WebSocketService"
+            android:exported="false" />
+
+        <activity
+            android:name=".FriendsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ChangeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CardsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminCardsActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".BanActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".BannedActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".RequestActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".RequestEvaluationActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".LobbyActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".BattleActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".EndBattleWinActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".EndBattleLossActivity"
+            android:exported="false">
+
+        </activity>
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+        <activity
+            android:name=".StoreActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
